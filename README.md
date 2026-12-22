@@ -8,7 +8,7 @@ Die Migration war mein IHK-Abschlussprojekt als Fachinformatiker für Systeminte
 
 Dieses Repo ist ein späterer Nachbau anhand meiner IHK-Projektdokumentation, also eine anonymisierte Rekonstruktion. Firmenname, Zugangsdaten und interne Daten sind entfernt oder anonymisiert, auch in den Bildern.
 
-Den Nachbau habe ich mit KI-Unterstützung umgesetzt. Architektur, Review und Betrieb kommen von mir.
+Den Nachbau habe ich mit KI-Unterstützung umgesetzt. Architektur und Review liegen bei mir.
 
 ## Architektur
 
@@ -134,10 +134,12 @@ Gemessene Zahlen habe ich dazu nicht. Die Ergebnisse beschreibe ich nur grob.
 
 Die Screenshots sind geschwärzt (Hostname, Benutzer, IP, Passwort, Browser-Tabs, Betriebszahlen). `docker ps` zeigt noch den alten Stand mit Qdrant auf `0.0.0.0:6333`.
 
+Die Meldung „Backup & Restore erfolgreich“ im Backup-Screenshot gibt das Skript per echo aus. Eine Rücksicherung ist auf dem Bild nicht zu sehen.
+
 | | |
 |---|---|
 | ![Container-Status](screenshots/docker-ps.png) `docker ps` | ![Nginx-Test](screenshots/nginx-test.png) `nginx -t` |
-| ![Open WebUI](screenshots/openwebui.png) Open WebUI | ![Backup und Restore](screenshots/backup-restore-test.png) Backup- und Restore-Test |
+| ![Open WebUI](screenshots/openwebui.png) Open WebUI | ![Backup-Datei, Cron-Eintrag und Zählabfragen](screenshots/backup-restore-test.png) Backup-Datei, Cron-Eintrag und Zählabfragen |
 
 ## Was ich dabei gelernt habe
 
