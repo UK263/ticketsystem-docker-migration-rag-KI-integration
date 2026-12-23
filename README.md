@@ -84,6 +84,8 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 
 Die Vorlage leitet Anfragen auf Port 80 auf HTTPS um. `chat.example.local` geht an Open WebUI, Port 8080 im Container. `support.example.local` geht an LiveZilla, Port 80 im Container. `cert.pem` und `key.pem` liegen im Container unter `/etc/nginx/ssl`. Compose mountet den Ordner `./nginx/ssl` dorthin.
 
+Die CI prüft die Vorlage mit `nginx -t` auf Syntax und Dateien, nicht die Weiterleitung im Betrieb.
+
 Das Zertifikat ist selbst signiert. Es ist nur für einen Test oder das LAN gedacht. Der Browser warnt dabei. `default.conf` und `docker/nginx/ssl/` stehen in der `.gitignore`. Die beiden Namen müssen vom Rechner aus auflösbar sein, zum Beispiel über die hosts-Datei.
 
 Dann alles bauen und starten, weiterhin im Ordner `docker/`:
