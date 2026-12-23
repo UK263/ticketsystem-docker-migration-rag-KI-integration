@@ -34,3 +34,39 @@ jobs:
           dockerfile: Dockerfile*
           recursive: true
           config: .hadolint.yaml
+
+  nginx:
+    name: Nginx-Vorlage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Nginx-Image aus Compose lesen
+        id: nginx
+        run: |
+          cp docker/.env.example docker/.env
+          image="$(docker compose -f docker/docker-compose.yml config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["nginx"]["image"])')"
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Image: $image"
+
+      - name: Vorlage als default.conf einbinden und Zertifikat erzeugen
+        run: |
+          mkdir -p "$RUNNER_TEMP/nginx-conf" "$RUNNER_TEMP/nginx-ssl"
+          cp docker/nginx/conf.d/default.conf.example "$RUNNER_TEMP/nginx-conf/default.conf"
+          openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
+            -keyout "$RUNNER_TEMP/nginx-ssl/key.pem" \
+            -out "$RUNNER_TEMP/nginx-ssl/cert.pem" \
+            -subj "/CN=example.local"
+
+      - name: nginx -t
+        run: |
+          docker run --rm \
+            --add-host openwebui:127.0.0.1 \
+            --add-host livezilla:127.0.0.1 \
+            --entrypoint nginx \
+            -v "$RUNNER_TEMP/nginx-conf:/etc/nginx/conf.d:ro" \
+            -v "$RUNNER_TEMP/nginx-ssl:/etc/nginx/ssl:ro" \
+            "${{ steps.nginx.outputs.image }}" \
+            -t
