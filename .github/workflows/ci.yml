@@ -18,6 +18,19 @@ jobs:
 
       - name: Compose-Datei prüfen
         run: |
+          rm -f docker/.env
+          unset DB_ROOT_PASSWORD DB_USER_PASSWORD
+          if docker compose -f docker/docker-compose.yml config -q; then
+            echo "docker compose config ohne .env hätte fehlschlagen müssen"
+            exit 1
+          fi
+
+          printf 'DB_ROOT_PASSWORD=\nDB_USER_PASSWORD=\n' > docker/.env
+          if docker compose -f docker/docker-compose.yml config -q; then
+            echo "docker compose config mit leerem Passwort hätte fehlschlagen müssen"
+            exit 1
+          fi
+
           cp docker/.env.example docker/.env
           docker compose -f docker/docker-compose.yml config -q
 

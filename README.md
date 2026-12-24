@@ -68,7 +68,7 @@ cd ticketsystem-docker-migration-rag-KI-integration/docker
 cp .env.example .env
 ```
 
-In `docker/.env` die beiden Passwörter `DB_ROOT_PASSWORD` und `DB_USER_PASSWORD` setzen. Die `.env` steht in der `.gitignore`. Sie wird nicht committet.
+In `docker/.env` die beiden Passwörter `DB_ROOT_PASSWORD` und `DB_USER_PASSWORD` setzen. Die `.env` steht in der `.gitignore`. Sie wird nicht committet. Ich habe Compose so eingestellt, dass fehlende oder leere Passwörter den Aufruf mit einer Meldung abbrechen, die auf `docker/.env` und `docker/.env.example` verweist.
 
 Nginx braucht noch eine Konfiguration und ein Zertifikat. Weiterhin im Ordner `docker/`:
 
