@@ -66,10 +66,10 @@ services:
     image: mysql:8.0.46
     restart: unless-stopped
     environment:
-      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD fehlt. docker/.env aus docker/.env.example anlegen.}
       - MYSQL_DATABASE=livezilla
       - MYSQL_USER=livezilla
-      - MYSQL_PASSWORD=${DB_USER_PASSWORD}
+      - MYSQL_PASSWORD=${DB_USER_PASSWORD:?DB_USER_PASSWORD fehlt. docker/.env aus docker/.env.example anlegen.}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
