@@ -63,7 +63,7 @@ services:
       - webnet
 
   mysql:
-    image: mysql:8.0.46
+    image: mysql:8.4.13.1
     restart: unless-stopped
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD fehlt. docker/.env aus docker/.env.example anlegen.}

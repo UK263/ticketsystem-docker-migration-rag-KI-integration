@@ -83,3 +83,38 @@ jobs:
             -v "$RUNNER_TEMP/nginx-ssl:/etc/nginx/ssl:ro" \
             "${{ steps.nginx.outputs.image }}" \
             -t
+
+  mysqli:
+    name: PHP mysqli gegen MySQL
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docker
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Dummy-Passwörter nur für diesen Job
+        run: |
+          printf 'DB_ROOT_PASSWORD=ci-dummy-root\nDB_USER_PASSWORD=ci-dummy-user\n' > .env
+
+      - name: LiveZilla-Image bauen
+        run: docker compose build livezilla
+
+      - name: MySQL starten
+        run: docker compose up -d --wait mysql
+
+      - name: mysqli-Verbindung und SELECT 1
+        run: |
+          docker compose run --rm --no-deps \
+            --entrypoint php \
+            -e MYSQL_HOST=mysql \
+            -e MYSQL_USER=livezilla \
+            -e MYSQL_PASSWORD=ci-dummy-user \
+            -e MYSQL_DATABASE=livezilla \
+            -v "$PWD/mysqli-check.php:/tmp/mysqli-check.php:ro" \
+            livezilla /tmp/mysqli-check.php
+
+      - name: Container und Volume entfernen
+        if: always()
+        run: docker compose down -v
