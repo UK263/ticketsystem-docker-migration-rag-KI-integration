@@ -18,7 +18,7 @@ Alle Dienste laufen mit Docker Compose in einem gemeinsamen Bridge-Netzwerk (`we
 |---|---|---|---|
 | `nginx` | `nginx:1.30.6-alpine` | Reverse Proxy für Open WebUI und LiveZilla | `80`, `443` (alle Interfaces) |
 | `livezilla` | eigenes Image aus `Dockerfile-livezilla` (`php:7.4.33-apache`) | Ticketsystem und Livechat | keiner |
-| `mysql` | `mysql:8.0.46` | Datenbank für LiveZilla | keiner |
+| `mysql` | `mysql:8.4.13.1` | Datenbank für LiveZilla | keiner |
 | `openwebui` | `ghcr.io/open-webui/open-webui:v0.13.3` | Chat-Oberfläche und RAG | keiner |
 | `ollama` | `ollama/ollama:0.40.16` | Laufzeit für das lokale LLM | keiner |
 | `qdrant` | `qdrant/qdrant:v1.20.0` | Vektordatenbank für die Dokumente | `127.0.0.1:6333` (nur lokal) |
@@ -84,7 +84,7 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
 
 Die Vorlage leitet Anfragen auf Port 80 auf HTTPS um. `chat.example.local` geht an Open WebUI, Port 8080 im Container. `support.example.local` geht an LiveZilla, Port 80 im Container. `cert.pem` und `key.pem` liegen im Container unter `/etc/nginx/ssl`. Compose mountet den Ordner `./nginx/ssl` dorthin.
 
-Die CI prüft die Vorlage mit `nginx -t` auf Syntax und Dateien, nicht die Weiterleitung im Betrieb.
+Die CI prüft die Vorlage mit `nginx -t` auf Syntax und Dateien, nicht die Weiterleitung im Betrieb. Ein weiterer Job baut das LiveZilla-Image, startet MySQL und verbindet sich per mysqli mit dem Benutzer `livezilla`.
 
 Das Zertifikat ist selbst signiert. Es ist nur für einen Test oder das LAN gedacht. Der Browser warnt dabei. `default.conf` und `docker/nginx/ssl/` stehen in der `.gitignore`. Die beiden Namen müssen vom Rechner aus auflösbar sein, zum Beispiel über die hosts-Datei.
 
@@ -113,11 +113,20 @@ docker compose cp ./livezilla/. livezilla:/var/www/html/
 
 Im LiveZilla-Installer als Datenbank eintragen: Host `mysql`, Datenbank `livezilla`, Benutzer `livezilla`, Passwort aus `DB_USER_PASSWORD`.
 
+## MySQL 8.4
+
+Die Compose nutzt `mysql:8.4.13.1`. MySQL 8.0 ist seit April 2026 ohne Support.
+
+Ich habe `mysql:8.4.13.1` mit dieser Compose-Konfiguration gestartet. PHP 7.4.33 aus `Dockerfile-livezilla` hat sich per mysqli als Benutzer `livezilla` verbunden und `SELECT 1` ausgeführt. Der Benutzer lag auf `caching_sha2_password`. `mysql_native_password` war auf dem Server deaktiviert. Zusätzliche Optionen in Compose oder einer `my.cnf` waren dafür nicht nötig.
+
+Wer schon ein Datenverzeichnis von MySQL 8.0 hat, sollte vorher ein Backup ziehen, zum Beispiel mit `mysqldump`. Danach den Stack stoppen, das Image in der Compose auf 8.4 setzen und MySQL wieder starten. MySQL 8.4 zieht das Verzeichnis beim ersten Start hoch. Das habe ich mit einem Volume von `mysql:8.0.46` geprüft. Eine Testdatenzeile war danach noch da, und mysqli konnte sich wieder verbinden.
+
 ## Was fehlt und Grenzen
 
 - `docker/nginx/conf.d/default.conf` und die Zertifikate unter `docker/nginx/ssl/` legt man lokal an, siehe Setup. Beides steht in der `.gitignore`. Ohne die kopierte `default.conf` lädt nginx daraus keinen Server-Block. Fehlen `cert.pem` oder `key.pem`, bricht der Start ab.
 - Der LiveZilla-Quellcode ist nicht enthalten. LiveZilla ist kommerziell und wird seit 2020 nicht mehr weiterentwickelt. Wer es aufsetzen will, braucht eine eigene Kopie mit Lizenz.
 - LiveZilla braucht PHP 7.4. Diese Version bekommt seit Ende 2022 keine Sicherheitsupdates mehr. Der Container sollte deshalb nicht direkt aus dem Internet erreichbar sein. Langfristig gehört ein Ersatz für LiveZilla auf die Liste.
+- Das LiveZilla-Image basiert auf `php:7.4.33-apache` und damit auf Debian 11. Debian 11 LTS endete am 31. August 2026. Das Dockerfile holt die letzten Security-Pakete von `archive.debian.org`.
 - Für Ollama ist keine GPU eingebunden. Das Modell läuft auf der CPU.
 - Firewall (UFW), SSH-Härtung und das Backup-Skript mit Cron liefen im Praktikum auf dem Server. Sie sind nicht Teil dieses Repos.
 
@@ -151,6 +160,7 @@ Am schwierigsten waren die Probleme mit der Datenbank. Der LiveZilla-Installer h
 
 - `docker/docker-compose.yml`: alle Dienste
 - `docker/Dockerfile-livezilla`: PHP 7.4.33 mit Apache, GD und MySQLi für LiveZilla
+- `docker/mysqli-check.php`: Verbindungstest per mysqli, den die CI ausführt
 - `docker/nginx/conf.d/default.conf.example`: Vorlage für den Reverse Proxy
 - `docker/.env.example`: Vorlage für die Passwörter
 - `diagrams/`: Architektur- und Netzwerkdiagramme aus dem Praktikum, anonymisiert
